@@ -1,0 +1,61 @@
+version: '3.8'
+
+services:
+  mongodb:
+    image: mongo:7
+    container_name: kakke-mongodb
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: kakke
+      MONGO_INITDB_ROOT_PASSWORD: hatti123
+    volumes:
+      - mongo_data:/data/db
+    networks:
+      - kakke-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: kakke-redis
+    ports:
+      - "6379:6379"
+    networks:
+      - kakke-network
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: kakke-backend
+    ports:
+      - "5000:5000"
+    environment:
+      - NODE_ENV=production
+      - MONGODB_URI=mongodb://kakke:hatti123@mongodb:27017/kakke-di-hatti
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - mongodb
+      - redis
+    networks:
+      - kakke-network
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: kakke-frontend
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_API_URL=http://backend:5000/api
+    depends_on:
+      - backend
+    networks:
+      - kakke-network
+
+volumes:
+  mongo_data:
+
+networks:
+  kakke-network:
+    driver: bridge
